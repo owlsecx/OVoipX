@@ -44,11 +44,16 @@ OVoipX is an offline, read-only VoIP server configuration auditor for Asterisk a
 
 ## 🚀 Usage
 
-
 ```bash
-./OVoipX --scan -f sarif -o voip.sarif
-./OVoipX --sip /etc/asterisk/sip.conf --extensions /etc/asterisk/extensions.conf
-./OVoipX -r /mnt/image --fail-on high --json
+./OVoipX --asterisk /etc/asterisk
+./OVoipX --freeswitch /etc/freeswitch --min-severity high
+./OVoipX --kamailio /etc/kamailio/kamailio.cfg --format sarif -o kam.sarif
+./OVoipX --xmpp /etc/prosody/prosody.cfg.lua
+./OVoipX --root /srv/backups/pbx --format md -o report.md
+./OVoipX --scan --fail-on critical
+./OVoipX --list-rules
+./OVoipX --explain AST-DP-001
+./OVoipX --template pjsip.conf
 ./OVoipX --demo
 ./OVoipX --help
 ```
