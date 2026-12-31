@@ -1,6 +1,12 @@
 
 
 from __future__ import annotations
+from .compare import DIFF_FORMATS, compare_reports, read_report, render_diff
+from .recognise import why_unknown
+from .presence import denied_notes
+from .accepted import load_accepted
+from .accepted import apply_accepted
+from .presence import path_exists, path_is_dir, path_is_file
 from .deps import Any, Dict, List, Optional, Path, Tuple, sys, time
 from .config import CONFIG, _CONFIG_FILE, save_config
 from .constants import __author__, __version__, __website__
@@ -25,22 +31,41 @@ def _ask_path(prompt: str, must: str = "any") -> Optional[str]:
     if not v:
         err("No path entered."); return None
     p = Path(v).expanduser()
-    if must == "dir" and not p.is_dir():
+    if must == "dir" and not path_is_dir(p):
         err(f"Not a directory: {p}"); return None
-    if must == "file" and not p.is_file():
+    if must == "file" and not path_is_file(p):
         err(f"Not a file: {p}"); return None
-    if not p.exists():
+    if not path_exists(p):
         err(f"Path not found: {p}"); return None
     return str(p)
+
+def _without_accepted(rep: Dict[str, Any]) -> Dict[str, Any]:
+    """Leave out what the list of the settings accepts, and say what could not be read."""
+    if CONFIG.get("accept_file"):
+        try:
+            rep = apply_accepted(rep, load_accepted(CONFIG["accept_file"]))
+        except (OSError, ValueError) as e:
+            err("Accepted list not used: " + str(e))
+    for note in denied_notes():
+        warn(note)
+    return dict(rep, min_severity=CONFIG.get("min_severity", "info"))
+
 
 def _run_and_show(targets: List[Target], title: str, label: str) -> None:
     print_header(title)
     if not targets:
         warn("Nothing to audit — no VoIP/XMPP configuration found.")
         return
+    for _, p in targets:
+        why = why_unknown(Path(p).expanduser())
+        if why:
+            err(f"Not graded: {p} ({why})")
+    targets = [t for t in targets if not why_unknown(Path(t[1]).expanduser())]
+    if not targets:
+        return
     for k, pth in targets:
         info(f"{k:<10} {pth}")
-    rep = spinner_run(lambda: audit_targets(targets), "auditing")
+    rep = _without_accepted(spinner_run(lambda: audit_targets(targets), "auditing"))
     rep = filter_report(rep, CONFIG.get("min_severity", "info"))
     _LAST["report"] = rep
     render_report(rep, CONFIG.get("show_remediation", True))
@@ -152,6 +177,23 @@ def module_last() -> None:
     render_report(rep, CONFIG.get("show_remediation", True))
     offer_export(rep, "last")
 
+def module_compare() -> None:
+    print_header("Compare two reports")
+    info("Two JSON reports of OVoipX; a line that only moved is no difference.")
+    old = ask("Older report")
+    new = ask("Newer report") if old else ""
+    if not new:
+        err("No path entered.")
+        return
+    try:
+        diff = compare_reports(read_report(old), read_report(new))
+    except (OSError, ValueError) as e:
+        err(str(e))
+        return
+    render_diff(diff)
+    offer_save(DIFF_FORMATS["html"](diff), "ovoipx-comparison.html")
+
+
 def module_settings() -> None:
     print_header("Settings")
     rows = [[k, str(v)] for k, v in CONFIG.items()]
@@ -209,6 +251,7 @@ _MENU_ITEMS: List[Tuple[str, str, str, str]] = [
     ("9", C.YELLOW, "Hardened templates", "secure baselines, random secrets"),
     ("L", C.BLUE, "Last report", "re-show / export"),
     ("D", C.MAGENTA, "Demo self-test", "weak vs hardened corpora"),
+    ("C", C.CYAN, "Compare reports", "what is new, what was resolved"),
     ("S", C.BLUE, "Settings", str(_CONFIG_FILE)),
     ("A", C.BLUE, "About", ""),
     ("X", C.RED, "Exit", ""),
@@ -217,7 +260,7 @@ _MENU_ITEMS: List[Tuple[str, str, str, str]] = [
 _DISPATCH: Dict[str, Any] = {
     "1": module_asterisk, "2": module_freeswitch, "3": module_kamailio, "4": module_xmpp,
     "5": module_discover, "6": module_scan, "7": module_rules, "8": module_explain,
-    "9": module_templates, "L": module_last, "D": module_demo, "S": module_settings,
+    "9": module_templates, "L": module_last, "D": module_demo, "C": module_compare, "S": module_settings,
     "A": module_about,
 }
 

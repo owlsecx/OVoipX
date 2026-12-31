@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_is_file
 from .deps import Path, Set, re
 from .asterisk_parser import AstConf, AstSection, parse_asterisk
 from .dialplan import check_dialplan, parse_dialplan
@@ -212,17 +213,17 @@ def check_ari_conf(conf: AstConf, ctx: AuditContext) -> None:
 def audit_asterisk_dir(d: Path, ctx: AuditContext) -> None:
     guests: Set[str] = set()
     sip = d / "sip.conf"
-    if sip.is_file():
+    if path_is_file(sip):
         guests |= check_sip_conf(parse_asterisk(sip), ctx)
     pj = d / "pjsip.conf"
-    if pj.is_file():
+    if path_is_file(pj):
         guests |= check_pjsip_conf(parse_asterisk(pj), ctx)
     ext = d / "extensions.conf"
-    if ext.is_file():
+    if path_is_file(ext):
         check_dialplan(parse_dialplan(ext), ctx, guests)
     for name, fn in (("manager.conf", check_manager_conf), ("http.conf", check_http_conf),
                      ("ari.conf", check_ari_conf)):
         f = d / name
-        if f.is_file():
+        if path_is_file(f):
             fn(parse_asterisk(f), ctx)
     ctx.platforms.add("asterisk")

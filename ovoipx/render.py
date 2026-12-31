@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .accepted import accepted_text
 from .deps import Any, Dict, List, Path
 from .finding_model import PLATFORMS, SEVERITIES, _SEV_COLOR, _SEV_RANK, sev_label
 from .rules import MITRE_NAMES, RULES
@@ -58,3 +59,4 @@ def render_report(rep: Dict[str, Any], show_fix: bool = True) -> None:
         rows = [[r, sev_label(RULES[r]["severity"]), str(n), RULES[r]["title"]]
                 for r, n in sorted(agg.items(), key=lambda kv: (-_SEV_RANK[RULES[kv[0]]["severity"]], -kv[1]))[:12]]
         table(["Rule", "Severity", "Hits", "Title"], rows, max_col=56)
+    print(accepted_text(rep), end="")

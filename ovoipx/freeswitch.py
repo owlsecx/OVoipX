@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_is_dir, path_is_file
 from .deps import Dict, List, Path, Tuple, re
 from .rules import finding
 from .secrets import AuditContext, _falsy, _is_wildcard_addr, _truthy, mask, read_text, weak_secret_reason
@@ -65,7 +66,7 @@ def _find_fs_file(root: Path, *names: str) -> List[Path]:
     for n in names:
         for cand in (root / n, root / "autoload_configs" / n, root / "conf" / n,
                      root / "conf" / "autoload_configs" / n):
-            if cand.is_file() and cand not in found:
+            if path_is_file(cand) and cand not in found:
                 found.append(cand)
     return found
 
@@ -108,7 +109,7 @@ def audit_freeswitch_dir(root: Path, ctx: AuditContext) -> None:
             ctx.add(finding("FS-004", str(ef), 1, "apply-inbound-acl missing"))
     profile_files: List[Path] = []
     for d in (root / "sip_profiles", root / "conf" / "sip_profiles"):
-        if d.is_dir():
+        if path_is_dir(d):
             profile_files.extend(sorted(d.rglob("*.xml")))
     for pf in profile_files:
         txt = read_text(pf) or ""
@@ -152,7 +153,7 @@ def audit_freeswitch_dir(root: Path, ctx: AuditContext) -> None:
                 ctx.add(finding("FS-008", str(xf), pw[1],
                                 f"auth-user={user[0]} auth-pass={mask(pv)}"))
             ctx.secret(pv, user[0] or "xmlrpc", xf, pw[1], "xml_rpc auth-pass", "freeswitch")
-    dirs = [d for d in (root / "directory", root / "conf" / "directory") if d.is_dir()]
+    dirs = [d for d in (root / "directory", root / "conf" / "directory") if path_is_dir(d)]
     for d in dirs:
         for uf in sorted(d.rglob("*.xml")):
             txt = _blank_comments(read_text(uf) or "")

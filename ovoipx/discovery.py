@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists, path_is_dir, path_is_file
 from .deps import Any, Dict, List, Optional, Path, Set, Tuple, os, re, time
 from .asterisk_checks import audit_asterisk_dir
 from .config import CONFIG
@@ -45,10 +46,10 @@ def discover(root: str, max_depth: Optional[int] = None) -> List[Target]:
     base = Path(root).expanduser()
     depth_lim = int(max_depth if max_depth is not None else CONFIG.get("max_depth", 8))
     found: List[Target] = []
-    if base.is_file():
+    if path_is_file(base):
         k = classify_file(base)
         return [(k, str(base))] if k else []
-    if not base.is_dir():
+    if not path_is_dir(base):
         return []
     base_depth = len(base.resolve().parts)
     for dirpath, dirnames, filenames in os.walk(base):
@@ -60,7 +61,7 @@ def discover(root: str, max_depth: Optional[int] = None) -> List[Target]:
         names = set(filenames)
         if names & set(_AST_MARKERS):
             found.append(("asterisk", str(dp)))
-        if "vars.xml" in names or ("freeswitch.xml" in names and (dp / "autoload_configs").is_dir()):
+        if "vars.xml" in names or ("freeswitch.xml" in names and path_is_dir(dp / "autoload_configs")):
             found.append(("freeswitch", str(dp)))
             dirnames[:] = [d for d in dirnames if d not in ("autoload_configs", "sip_profiles",
                                                              "directory", "dialplan")]
@@ -89,7 +90,7 @@ def classify_file(p: Path) -> Optional[str]:
 def system_targets() -> List[Target]:
     out: List[Target] = []
     for kind, path in SYSTEM_PATHS:
-        if Path(path).exists():
+        if path_exists(Path(path)):
             out.append((kind, path))
     return out
 
@@ -113,21 +114,21 @@ def audit_targets(targets: List[Target]) -> Dict[str, Any]:
         p = Path(path).expanduser()
         try:
             if kind == "asterisk":
-                if p.is_file():
+                if path_is_file(p):
                     p = p.parent
-                if not p.is_dir():
+                if not path_is_dir(p):
                     ctx.errors.append(f"not a directory: {p}"); continue
                 audit_asterisk_dir(p, ctx)
             elif kind == "freeswitch":
-                if not p.is_dir():
+                if not path_is_dir(p):
                     ctx.errors.append(f"not a directory: {p}"); continue
                 audit_freeswitch_dir(p, ctx)
             elif kind == "kamailio":
-                if not p.is_file():
+                if not path_is_file(p):
                     ctx.errors.append(f"not a file: {p}"); continue
                 audit_kamailio_file(p, ctx)
             elif kind == "xmpp":
-                if not p.is_file():
+                if not path_is_file(p):
                     ctx.errors.append(f"not a file: {p}"); continue
                 audit_xmpp_file(p, ctx)
         except Exception as e:  # keep the audit going on malformed input

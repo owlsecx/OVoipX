@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists, path_is_file
 from .deps import List, Optional, Path, Set, Tuple, os, re
 from .config import CONFIG
 from .secrets import read_text
@@ -85,7 +86,7 @@ def _strip_ast_comment(line: str) -> str:
 def parse_asterisk(path: Path, _seen: Optional[Set[str]] = None, _into: Optional[AstConf] = None) -> AstConf:
     conf = _into or AstConf(path)
     seen = _seen if _seen is not None else set()
-    rp = str(path.resolve()) if path.exists() else str(path)
+    rp = str(path.resolve()) if path_exists(path) else str(path)
     if rp in seen:
         return conf
     seen.add(rp)
@@ -118,7 +119,7 @@ def parse_asterisk(path: Path, _seen: Optional[Set[str]] = None, _into: Optional
                     base = path.parent
                     pat = target if os.path.isabs(target) else str(base / target)
                     for inc in sorted(Path(pat).parent.glob(Path(pat).name)) if any(c in pat for c in "*?[") else [Path(pat)]:
-                        if inc.is_file():
+                        if path_is_file(inc):
                             parse_asterisk(inc, seen, conf)
                     cur = conf.sections[-1] if conf.sections else cur
             continue

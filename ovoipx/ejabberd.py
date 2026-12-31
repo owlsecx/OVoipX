@@ -275,6 +275,8 @@ def audit_ejabberd_file(path: Path, ctx: AuditContext) -> None:
         for name, spec in api.items():
             if not isinstance(spec, dict):
                 continue
+            if str(spec.get("from")) == "ejabberd_ctl":
+                continue                    # only the local command, not the network
             who = spec.get("who")
             whos = who if isinstance(who, list) else [who]
             n = ychild(root, "api_permissions", name)

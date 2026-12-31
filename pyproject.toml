@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovoipx"
-version = "1.0"
+version = "2.0.0"
 description = "OVoipX is an offline, read-only VoIP server configuration auditor for Asterisk and FreeSWITCH that parses sip.conf/pjsip.conf, extensions and FreeSWITCH XML with stdlib-only parsers."
 readme = "README.md"
 requires-python = ">=3.8"
